@@ -1,0 +1,33 @@
+node_modules/
+.env
+.env.local
+dist/
+coverage/
+*.log
+
+
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# MongoDB local database files
+data/
+data-*/
+mongodb-data/
+backend/data/
+backend/data-*/
+
+# Build files
+dist/
+build/
+
+# Logs
+*.log
+
+# System files
+.DS_Store
+Thumbs.db
