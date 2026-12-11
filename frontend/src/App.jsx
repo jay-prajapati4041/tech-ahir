@@ -12,11 +12,14 @@ function ProtectedRoute({ children }) {
   return children
 }
 
-function Field({ label, ...props }) {
+function Field({ label, icon = null, ...props }) {
   return (
     <label className="field">
       <span>{label}</span>
-      <input {...props} />
+      <span className={`field-control ${icon ? 'with-icon' : ''}`}>
+        {icon && <span className={`field-icon ${icon}`} aria-hidden="true"></span>}
+        <input {...props} />
+      </span>
     </label>
   )
 }
@@ -53,26 +56,45 @@ function AuthPage({ mode }) {
   const set = (key) => (event) => setValues((current) => ({ ...current, [key]: event.target.value }))
   return (
     <main className="auth-shell">
-      <section className="auth-brand">
-        <div className="brand-mark">₹</div>
-        <h1>Wallet</h1>
-        <p>Simple, secure money management.</p>
-      </section>
-      <section className="auth-card">
-        <h2>{isRegister ? 'Create your account' : 'Welcome back'}</h2>
-        <p className="muted">{isRegister ? 'Start with a zero-balance test wallet.' : 'Sign in to your wallet.'}</p>
-        <form onSubmit={submit} className="form-stack">
-          {isRegister && <Field label="Full name" value={values.name} onChange={set('name')} required autoComplete="name" />}
-          <Field label="Email address" type="email" value={values.email} onChange={set('email')} required autoComplete="email" />
-          {isRegister && <Field label="Phone (optional)" value={values.phone} onChange={set('phone')} autoComplete="tel" />}
-          <Field label="Password" type="password" value={values.password} onChange={set('password')} required minLength={isRegister ? 8 : 1} autoComplete={isRegister ? 'new-password' : 'current-password'} />
-          <ErrorNotice error={error} />
-          <button className="primary-button" disabled={busy}>{busy ? 'Please wait...' : isRegister ? 'Create account' : 'Sign in'}</button>
-        </form>
-        <p className="auth-switch">
-          {isRegister ? 'Already have an account?' : 'New to Wallet?'}{' '}
-          <NavLink to={isRegister ? '/login' : '/register'}>{isRegister ? 'Sign in' : 'Create account'}</NavLink>
-        </p>
+      <section className="auth-stage">
+        <div className="auth-visual" aria-hidden="true">
+          <div className="visual-topline">Simple digital wallet</div>
+          <div className="visual-copy">
+            <span>{isRegister ? 'Create and manage' : 'Manage'}</span>
+            <strong>{isRegister ? 'your wallet' : 'your money'}</strong>
+          </div>
+          <div className="wallet-illustration">
+            <div className="phone">
+              <div className="phone-speaker"></div>
+              <small>Available balance</small>
+              <strong>₹ 24,800</strong>
+              <div className="chart-bars"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div className="wallet-card"></div>
+          </div>
+        </div>
+        <section className="auth-card">
+          <div className="auth-card-head">
+            <div className="wallet-logo"><strong>Wallet</strong></div>
+            <NavLink to={isRegister ? '/login' : '/register'}>{isRegister ? 'Sign In' : 'Sign Up'}</NavLink>
+          </div>
+          <div className="auth-card-body">
+            <h2>{isRegister ? 'Create Account' : 'Sign In'}</h2>
+            <p className="muted">{isRegister ? 'Start with a zero-balance test wallet.' : 'Welcome back to your wallet.'}</p>
+            <form onSubmit={submit} className="form-stack">
+              {isRegister && <Field label="Full name" value={values.name} onChange={set('name')} required autoComplete="name" />}
+              <Field label={isRegister ? 'Email address' : 'Username'} type="email" icon="user-icon" value={values.email} onChange={set('email')} required autoComplete="email" />
+              {isRegister && <Field label="Phone (optional)" value={values.phone} onChange={set('phone')} autoComplete="tel" />}
+              <Field label="Password" type="password" icon="lock-icon" value={values.password} onChange={set('password')} required minLength={isRegister ? 8 : 1} autoComplete={isRegister ? 'new-password' : 'current-password'} />
+              <ErrorNotice error={error} />
+              <button className="primary-button auth-submit" disabled={busy}>{busy ? 'Please wait...' : isRegister ? 'Create account' : 'Sign In'}</button>
+            </form>
+            <p className="auth-switch">
+              {isRegister ? 'Already have an account?' : 'New to Wallet?'}{' '}
+              <NavLink to={isRegister ? '/login' : '/register'}>{isRegister ? 'Sign in' : 'Create account'}</NavLink>
+            </p>
+          </div>
+        </section>
       </section>
     </main>
   )
@@ -88,7 +110,7 @@ function Layout({ children }) {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="sidebar-brand"><span className="brand-mark small">₹</span><strong>Wallet</strong></div>
+        <div className="sidebar-brand"><strong>Wallet</strong></div>
         <nav>
           <NavLink to="/dashboard">Dashboard</NavLink>
           <NavLink to="/add-money">Add money</NavLink>
@@ -128,10 +150,10 @@ function DashboardPage() {
       .then(([walletResponse, transactionResponse]) => {
         setWallet(walletResponse.data.data.wallet)
         setTransactions(transactionResponse.data.data.items)
-      }, [])
+      })
       .catch((caught) => setError(caught.response?.data?.message || 'Unable to load wallet'))
       .finally(() => setLoading(false))
-  })
+  }, [])
   if (loading) return <div className="skeleton">Loading wallet...</div>
   return (
     <Layout>
@@ -149,9 +171,8 @@ function DashboardPage() {
         {transactions.length === 0 ? <div className="empty-state">No transactions yet</div> : (
           <div className="transaction-list">
             {transactions.map((tx) => <NavLink key={tx._id} className="transaction-row" to={`/transactions/${tx.reference}`}>
-              <span className={`transaction-icon ${tx.type.toLowerCase() === 'funding' ? 'funding' : ''}`}>{tx.type === 'FUNDING' ? '+' : '↗'}</span>
               <span className="transaction-name"><strong>{tx.type === 'FUNDING' ? 'Test funding' : 'Money transfer'}</strong><small>{tx.reference}</small></span>
-              <span className={`amount ${tx.type === 'FUNDING' ? 'positive' : ''}`}>{tx.type === 'FUNDING' ? '+' : '-'}{formatCurrency(tx.amountMinor)}</span>
+              <span className={`amount ${tx.type === 'FUNDING' ? 'positive' : ''}`}>{formatCurrency(tx.amountMinor)}</span>
             </NavLink>)}
           </div>
         )}
@@ -267,7 +288,6 @@ function TransactionHistoryPage() {
         {transactions.length === 0 ? <div className="empty-state">No transactions found</div> : (
           <div className="transaction-list">
             {transactions.map((tx) => <NavLink key={tx._id} className="transaction-row" to={`/transactions/${tx.reference}`}>
-              <span className="transaction-icon">{tx.type === 'FUNDING' ? '+' : '↗'}</span>
               <span className="transaction-name"><strong>{tx.type === 'FUNDING' ? 'Test funding' : 'Money transfer'}</strong><small>{new Date(tx.createdAt).toLocaleDateString('en-IN')}</small></span>
               <span className="amount">{formatCurrency(tx.amountMinor)}</span>
               <span className="status-badge success">{tx.status}</span>
@@ -296,7 +316,7 @@ function TransactionDetailsPage() {
         <div className="detail-amount"><span>{tx.type === 'FUNDING' ? 'Test funding' : 'Transfer'}</span><strong>{formatCurrency(tx.amountMinor)}</strong><span className="status-badge success">{tx.status}</span></div>
         <dl><div><dt>Reference</dt><dd>{tx.reference}</dd></div><div><dt>Date</dt><dd>{new Date(tx.createdAt).toLocaleString('en-IN')}</dd></div><div><dt>Description</dt><dd>{tx.description || '-'}</dd></div></dl>
         <h2>Ledger timeline</h2>
-        {detail.ledger.map((entry, index) => <div className="timeline-row" key={index}><span className="timeline-dot"></span><div><strong>{entry.direction}</strong><small>{formatCurrency(entry.amountMinor)} · {entry.currency}</small></div></div>)}
+        {detail.ledger.map((entry, index) => <div className="timeline-row" key={index}><div><strong>{entry.direction}</strong><small>{formatCurrency(entry.amountMinor)} · {entry.currency}</small></div></div>)}
       </section>
     </Layout>
   )

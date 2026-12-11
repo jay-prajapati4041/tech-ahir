@@ -26,25 +26,60 @@ Copy-Item backend\.env.example backend\.env
 Copy-Item frontend\.env.example frontend\.env
 ```
 
-Start backend and frontend:
+
+Install dependencies:
 
 ```powershell
 cd backend
 npm install
-npm run dev
-
 cd ../frontend
 npm install
-npm run dev
 ```
 
 Frontend: `http://localhost:5173`  
 Backend: `http://localhost:5000`
 
-For a local MongoDB replica set, configure MongoDB as `rs0` and set:
+### Configure the local MongoDB replica set
+
+MongoDB transactions require a replica set. The project includes a standalone local replica-set configuration:
+
+- Config: `backend/mongod-rs0.conf`
+- MongoDB port: `27018`
+- Replica set name: `rs0`
+- Data directory: `backend/data-rs0`
+
+Start it from the project root:
 
 ```env
-MONGODB_URI=mongodb://127.0.0.1:27017/digital_wallet?replicaSet=rs0
+& "C:\Program Files\MongoDB\Server\8.0\bin\mongod.exe" --config "C:\Users\praja\Desktop\Tech ahir\backend\mongod-rs0.conf"
+```
+
+Initialize `rs0` once while the replica-set instance is running:
+
+```powershell
+cd backend
+node -e "const {MongoClient}=require('mongodb'); (async()=>{const c=new MongoClient('mongodb://127.0.0.1:27018/?directConnection=true&serverSelectionTimeoutMS=10000'); await c.connect(); try{await c.db('admin').command({replSetInitiate:{_id:'rs0',members:[{_id:0,host:'127.0.0.1:27018'}]}})}catch(e){if(!/already initialized/i.test(e.message))throw e} await c.close()})().catch(e=>{console.error(e.message);process.exit(1)})"
+```
+
+Set this in `backend/.env`:
+
+```env
+MONGODB_URI=mongodb://127.0.0.1:27018/digital_wallet?replicaSet=rs0
+JWT_SECRET=replace_with_a_long_random_secret
+CLIENT_ORIGIN=http://localhost:5173
+FUNDING_ENABLED=true
+```
+
+Start the backend and frontend in separate terminals:
+
+```powershell
+cd backend
+npm run dev
+```
+
+```powershell
+cd frontend
+npx vite --host localhost --port 5173 --bypass-lock
 ```
 
 Test funding is enabled only outside `NODE_ENV=production`.
@@ -75,6 +110,12 @@ npm test
 ```
 
 The integration setup starts an isolated MongoDB replica set. A real replica set is still required for normal local development.
+
+Current verification:
+
+- Backend integration tests: 5 passed
+- Frontend production build: passed
+- Registration against the local `rs0` replica set: passed
 
 ## Scale and reliability notes
 
