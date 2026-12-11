@@ -58,19 +58,9 @@ function AuthPage({ mode }) {
     <main className="auth-shell">
       <section className="auth-stage">
         <div className="auth-visual" aria-hidden="true">
-          <div className="visual-topline">Simple digital wallet</div>
           <div className="visual-copy">
             <span>{isRegister ? 'Create and manage' : 'Manage'}</span>
             <strong>{isRegister ? 'your wallet' : 'your money'}</strong>
-          </div>
-          <div className="wallet-illustration">
-            <div className="phone">
-              <div className="phone-speaker"></div>
-              <small>Available balance</small>
-              <strong>₹ 24,800</strong>
-              <div className="chart-bars"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            </div>
-            <div className="wallet-card"></div>
           </div>
         </div>
         <section className="auth-card">
